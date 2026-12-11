@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# архив для передачи
+/draft-league.zip
+*.tsbuildinfo
