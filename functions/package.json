@@ -4,9 +4,11 @@
   "type": "module",
   "description": "Серверная часть драфт-лиги: драфт, составы, очки, заявки, обмены, загрузка статистики, push.",
   "main": "index.js",
-  "engines": { "node": "22" },
+  "engines": {
+    "node": "22"
+  },
   "scripts": {
-    "copy-domain": "node -e \"require('fs').cpSync('../domain','domain',{recursive:true})\""
+    "copy-domain": "node copy-domain.mjs"
   },
   "dependencies": {
     "firebase-admin": "^13.5.0",
