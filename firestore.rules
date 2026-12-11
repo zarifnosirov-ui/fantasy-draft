@@ -1,0 +1,67 @@
+rules_version = '2';
+// Кто что может читать и писать. Развёртывание: firebase deploy --only firestore
+// Почти все изменения делает облачная функция api (functions/index.js) — она проверяет правила лиги.
+// Телефон напрямую пишет только свои push-токены и свой список пожеланий для драфта.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function leagueDoc() { return get(/databases/$(database)/documents/leagues/main); }
+    function memberPath() { return /databases/$(database)/documents/leagues/main/members/$(request.auth.uid); }
+    function me() { return get(memberPath()).data; }
+    // участник лиги; гости — только пока включён гостевой доступ
+    function isMember() {
+      return signedIn() && exists(memberPath())
+        && (me().role != 'guest' || leagueDoc().data.settings.guestAccess == true);
+    }
+    function isPlayer() { return signedIn() && exists(memberPath()) && me().role != 'guest'; }
+    function myTeam() { return me().teamId; }
+    function isCommissioner() { return signedIn() && leagueDoc().data.commissioner == request.auth.uid; }
+
+    // Push-токены телефонов: только свои.
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['tokens'])
+        && request.resource.data.tokens is list && request.resource.data.tokens.size() <= 20;
+    }
+
+    match /leagues/main {
+      allow read: if isMember();
+
+      match /members/{uid} { allow read: if isMember(); }
+      match /teams/{teamId} { allow read: if isMember(); }
+      match /state/{name} { allow read: if isMember(); }
+      match /gameweeks/{n} { allow read: if isMember(); }
+      match /scores/{n} { allow read: if isMember(); }
+      match /trades/{id} { allow read: if isMember(); }
+      match /proposals/{id} { allow read: if isMember(); }
+      match /feed/{id} { allow read: if isMember(); }
+      match /audit/{id} { allow read: if isCommissioner(); }
+
+      // Составы: свой — всегда, чужие — после дедлайна тура.
+      match /lineups/{id} {
+        allow read: if isMember() && (resource.data.deadline < request.time
+          || (isPlayer() && resource.data.teamId == myTeam()) || isCommissioner());
+      }
+      // Заявки видит только автор, пока они не разобраны.
+      match /claims/{id} {
+        allow read: if isMember() && (resource.data.status in ['won', 'failed']
+          || (isPlayer() && resource.data.teamId == myTeam()));
+      }
+      // Список пожеланий для драфта — личный для команды, его пишет сам менеджер.
+      match /wishlists/{teamId} {
+        allow read: if isPlayer() && myTeam() == teamId;
+        allow create, update: if isPlayer() && myTeam() == teamId
+          && request.resource.data.keys().hasOnly(['ids'])
+          && request.resource.data.ids is list && request.resource.data.ids.size() <= 200;
+      }
+      // invites и всё остальное — только через функцию api.
+    }
+
+    // Пул игроков, расписание и статистика — общие для лиги.
+    match /pool/{doc} { allow read: if isMember(); }
+    match /fixtures/{id} { allow read: if isMember(); }
+    match /stats/{id} { allow read: if isMember(); }
+    match /system/{doc} { allow read: if isCommissioner(); }
+  }
+}

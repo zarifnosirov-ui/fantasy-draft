@@ -1,0 +1,13 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "pool", "fieldPath": "players", "indexes": [] },
+    { "collectionGroup": "pool", "fieldPath": "clubs", "indexes": [] },
+    { "collectionGroup": "stats", "fieldPath": "players", "indexes": [] },
+    { "collectionGroup": "stats", "fieldPath": "override", "indexes": [] },
+    { "collectionGroup": "scores", "fieldPath": "scores", "indexes": [] },
+    { "collectionGroup": "state", "fieldPath": "season", "indexes": [] },
+    { "collectionGroup": "state", "fieldPath": "picks", "indexes": [] },
+    { "collectionGroup": "state", "fieldPath": "matchups", "indexes": [] }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "fantasy-draft-tests",
+  "private": true,
+  "type": "module",
+  "description": "Тесты: правила лиги (без зависимостей) и сквозной сезон на эмуляторах Firebase.",
+  "scripts": {
+    "unit": "node --test domain.test.mjs",
+    "season": "node --test --test-concurrency=1 season.test.mjs"
+  },
+  "devDependencies": {
+    "firebase": "12.19.0",
+    "firebase-admin": "^13.5.0"
+  }
+}

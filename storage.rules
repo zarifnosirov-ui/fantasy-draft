@@ -1,0 +1,8 @@
+rules_version = '2';
+// Хранилище используется только для ежедневных бэкапов, которые пишет облачная функция.
+// С телефонов доступа нет.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} { allow read, write: if false; }
+  }
+}
