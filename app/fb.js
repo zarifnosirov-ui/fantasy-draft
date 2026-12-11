@@ -19,7 +19,7 @@ export async function start() {
     db = F.initializeFirestore(app, { localCache: F.memoryLocalCache() });
   }
   if (emulator) F.connectFirestoreEmulator(db, emulator, 8080);
-  fns = F.getFunctions(app, window.FD_REGION || 'europe-west1');
+  fns = F.getFunctions(app, window.FD_REGION || 'us-central1');
   if (emulator) F.connectFunctionsEmulator(fns, emulator, 5001);
   callable = F.httpsCallable(fns, 'api', { timeout: 120_000 });
   // анонимный аккаунт: ни почты, ни пароля; он живёт в этом приложении на этом телефоне

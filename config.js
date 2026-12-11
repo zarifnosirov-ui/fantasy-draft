@@ -12,4 +12,4 @@ window.FD_FIREBASE = {
   vapidKey: '',
 };
 // Регион облачных функций (как в functions/index.js).
-window.FD_REGION = 'europe-west1';
+window.FD_REGION = 'us-central1';

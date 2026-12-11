@@ -26,7 +26,7 @@ async function user() {
   const app = clientApp({ apiKey: 'demo-key', projectId: 'demo-fd', appId: 'x' }, 'u' + n++);
   const auth = getAuth(app);
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-  const fn = getFunctions(app, 'europe-west1');
+  const fn = getFunctions(app, 'us-central1');
   connectFunctionsEmulator(fn, '127.0.0.1', 5001);
   const { user: u } = await signInAnonymously(auth);
   const api = httpsCallable(fn, 'api', { timeout: 300_000 });

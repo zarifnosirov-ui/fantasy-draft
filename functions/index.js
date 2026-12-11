@@ -19,7 +19,7 @@ import * as jobs from './lib/jobs.js';
 import { loadPool } from './lib/pool.js';
 
 // Регион функций — тот же, что у базы Firestore (SETUP.md, шаг 3).
-const REGION = 'europe-west1';
+const REGION = 'us-central1';
 setGlobalOptions({ region: REGION, maxInstances: 5 });
 
 const API_KEY = defineSecret('API_FOOTBALL_KEY');

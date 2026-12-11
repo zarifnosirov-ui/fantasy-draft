@@ -17,7 +17,7 @@
 
 ## 3. Создать базу данных
 **Build → Firestore Database → Create database.**
-- Location: **europe-west1 (Belgium)**. Функции в `functions/index.js` настроены на этот регион.
+- Location: **nam5 (United States)**. Функции в `functions/index.js` настроены на этот регион (us-central1). Если выберете другой, поменяйте `REGION` там и `FD_REGION` в `config.js`.
 - Режим: **Production mode**. Правила загрузятся в шаге 7.
 
 ## 4. Скопировать настройки в приложение
@@ -34,7 +34,7 @@
 **Upgrade → Blaze**, привяжите карту и задайте бюджет-оповещение на $1.
 
 ## 6. Хранилище для резервных копий
-**Build → Storage → Get started** (регион тот же). Каждую ночь туда сохраняется копия лиги (`backups/ДАТА.json`, хранится 30 дней).
+**Build → Storage → Get started** (регион — US, например us-central1). Каждую ночь туда сохраняется копия лиги (`backups/ДАТА.json`, хранится 30 дней).
 
 ## 7. Загрузить правила и функции (с ноутбука)
 В папке репозитория по очереди:

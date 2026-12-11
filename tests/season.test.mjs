@@ -17,7 +17,7 @@ import { validateLineup } from '../domain/lineup.js';
 import { computeStandings } from '../domain/schedule.js';
 
 const PROJECT = process.env.GCLOUD_PROJECT || 'demo-fd';
-const REGION = 'europe-west1';
+const REGION = 'us-central1';
 adminApp({ projectId: PROJECT });
 const A = adminDb();
 const L = A.doc('leagues/main');
