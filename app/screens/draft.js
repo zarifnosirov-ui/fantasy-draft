@@ -1,7 +1,7 @@
 // Драфт: лобби (приглашения, жребий, старт), комната с таймером, доска пиков, составы.
 import { S, team, player, club, pts } from '../store.js';
 import { setOne } from '../fb.js';
-import { esc, pos, emblem, teamName, clubShort, statusTag, act, left, when, inviteSheet, beep, buzz, toast, plural, fmtPts, empty, confirmSheet } from '../ui.js';
+import { esc, matcher, pos, emblem, teamName, clubShort, statusTag, act, left, when, inviteSheet, beep, buzz, toast, plural, fmtPts, empty, confirmSheet } from '../ui.js';
 import { call } from '../fb.js';
 import { POSITIONS, POSITION_LABEL, POSITION_NAME, COMPETITIONS, squadSize } from '../../domain/settings.js';
 import { addBlockReason, snakeTeamIndex, pickRound, positionCounts } from '../../domain/draft.js';
@@ -98,9 +98,9 @@ const tabsBar = list => `<div class="tabs">${list.map(t => `<button data-act="ta
 
 function playersView(d, canPick) {
   const picked = new Set((d.picks || []).map(p => p.p));
-  const ql = st.q.toLowerCase();
+  const hit = matcher(st.q);
   const list = [...S.pool.values()]
-    .filter(p => !picked.has(p.id) && p.status !== 'left' && (!st.pos || p.pos === st.pos) && (!st.comp || p.comp === st.comp) && (!ql || p.name.toLowerCase().includes(ql) || club(p.club).n.toLowerCase().includes(ql)))
+    .filter(p => !picked.has(p.id) && p.status !== 'left' && (!st.pos || p.pos === st.pos) && (!st.comp || p.comp === st.comp) && hit(p.name, club(p.club).n))
     .sort((a, b) => a.rank - b.rank || pts(b.id) - pts(a.id) || a.name.localeCompare(b.name));
   const roster = myRoster();
   const counts = positionCounts(roster);
@@ -122,7 +122,7 @@ function playersView(d, canPick) {
 
 function filters() {
   return `<div class="filters">
-    <input id="d-q" type="search" placeholder="Игрок или клуб" value="${esc(st.q)}" autocomplete="off">
+    <input id="d-q" type="search" placeholder="Игрок или клуб — можно по-русски" value="${esc(st.q)}" autocomplete="off">
     <div class="chips">${['', ...POSITIONS].map(p => `<button data-act="pos" data-v="${p}" class="${st.pos === p ? 'on' : ''}">${p ? POSITION_LABEL[p] : 'Все'}</button>`).join('')}</div>
     <select id="d-comp"><option value="">Все чемпионаты</option>${COMPETITIONS.map(c => `<option value="${c.code}" ${st.comp === c.code ? 'selected' : ''}>${c.name}</option>`).join('')}</select>
   </div>`;

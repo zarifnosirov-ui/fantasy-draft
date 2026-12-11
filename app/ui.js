@@ -42,6 +42,27 @@ export const statusTag = p => {
   return '';
 };
 
+// ---------- поиск ----------
+// Имена из API-Football — латиницей и с акцентами («Mbappé»). Ищем без акцентов, а русский ввод
+// («Мбаппе», «Холанд», «Салах») сравниваем по «скелету» согласных: mbp, lnd, sl.
+const CYR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'z', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'u', я: 'a' };
+const plain = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/g, 'o').replace(/ß/g, 'ss').replace(/ł/g, 'l').toLowerCase();
+const skeleton = t => plain(t).replace(/[а-яё]/g, c => CYR[c] ?? '')
+  .replace(/dzh|dj/g, 'j').replace(/ph/g, 'f').replace(/th/g, 't').replace(/kh/g, 'h').replace(/c(?=[eiy])/g, 's').replace(/ck|q|c(?!h)/g, 'k').replace(/tz|ts/g, 'z').replace(/w/g, 'v').replace(/x/g, 'ks')
+  .replace(/[^a-z]/g, '').replace(/[aeiouyh]/g, '').replace(/(.)\1+/g, '$1');
+/** Функция «подходит ли текст под запрос»: по буквам без акцентов, а для кириллицы — по скелету согласных. */
+export function matcher(q) {
+  const ql = plain(q).trim();
+  if (!ql) return () => true;
+  const cyr = /[а-яё]/.test(ql);
+  const sk = cyr ? skeleton(ql) : '';
+  return (...texts) => texts.some(t => {
+    const pt = plain(t);
+    if (pt.includes(ql)) return true;
+    return cyr && sk.length >= 2 && pt.split(/[\s-]+/).some(w => skeleton(w).startsWith(sk) || (sk.length >= 4 && skeleton(pt).includes(sk)));
+  });
+}
+
 // ---------- тосты ----------
 export function toast(msg, kind = '') {
   const el = document.createElement('div');

@@ -2,7 +2,7 @@
 // взять свободного агента / подать заявку, предложить обмен, правки комиссара.
 import { S, player, club, pts, ownerOf, gwScores, gwFixtures } from '../store.js';
 import { getOne } from '../fb.js';
-import { esc, pos, emblem, teamName, clubShort, statusTag, act, fmtPts, when, sheet, closeSheet, toast, empty } from '../ui.js';
+import { esc, matcher, pos, emblem, teamName, clubShort, statusTag, act, fmtPts, when, sheet, closeSheet, toast, empty } from '../ui.js';
 import { POSITIONS, POSITION_LABEL, COMPETITIONS } from '../../domain/settings.js';
 import { rosterViolation } from '../../domain/draft.js';
 import { txState } from './tx.js';
@@ -12,12 +12,12 @@ const st = { q: '', pos: '', comp: '', own: 'all', sort: 'pts', limit: 60, open:
 
 export function render(r) {
   if (r.name === 'player') return card(r.rest[0]);
-  const ql = st.q.toLowerCase();
+  const hit = matcher(st.q);
   const list = [...S.pool.values()].filter(p => {
     if (p.status === 'left' && st.own !== 'mine') return false;
     if (st.pos && p.pos !== st.pos) return false;
     if (st.comp && p.comp !== st.comp) return false;
-    if (ql && !p.name.toLowerCase().includes(ql) && !club(p.club).n.toLowerCase().includes(ql)) return false;
+    if (!hit(p.name, club(p.club).n)) return false;
     const o = ownerOf(p.id);
     if (st.own === 'free' && o) return false;
     if (st.own === 'mine' && o?.id !== S.myTeam?.id) return false;
@@ -28,7 +28,7 @@ export function render(r) {
   return `<div class="page">
     <header class="top"><div><p class="eyebrow">${tx.label}</p><h1>Игроки</h1></div></header>
     <div class="filters">
-      <input id="p-q" type="search" placeholder="Игрок или клуб" value="${esc(st.q)}" autocomplete="off">
+      <input id="p-q" type="search" placeholder="Игрок или клуб — можно по-русски" value="${esc(st.q)}" autocomplete="off">
       <div class="chips">${['', ...POSITIONS].map(p => `<button data-act="pos" data-v="${p}" class="${st.pos === p ? 'on' : ''}">${p ? POSITION_LABEL[p] : 'Все'}</button>`).join('')}</div>
       <div class="row gap">
         <select id="p-comp"><option value="">Все лиги</option>${COMPETITIONS.map(c => `<option value="${c.code}" ${st.comp === c.code ? 'selected' : ''}>${c.name}</option>`).join('')}</select>
