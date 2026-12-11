@@ -70,7 +70,12 @@ class ApiFootballProvider {
     const url = new URL(BASE + path);
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
     const res = await fetch(url, { headers: { "x-apisports-key": this.apiKey } });
-    if (!res.ok) throw new Error(`API-Football ${path}: HTTP ${res.status}`);
+    if (!res.ok) {
+      // текст ответа помогает понять причину (неверный ключ, блокировка, тариф)
+      const text = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300);
+      console.warn('API-Football', path, res.status, text);
+      throw new Error(`API-Football ${path}: HTTP ${res.status}${text ? ` — ${text}` : ''}`);
+    }
     const body = await res.json();
     const errors = body.errors && (Array.isArray(body.errors) ? body.errors : Object.values(body.errors));
     if (errors && errors.length) throw new Error(`API-Football ${path}: ${JSON.stringify(body.errors)}`);
