@@ -71,7 +71,7 @@ describe('сезон от создания лиги до чемпиона', () =
       const { code } = await U[0].call('createInvite');
       assert.equal((await U[i].call('inviteInfo', { code })).kind, 'team');
       await U[i].call('join', { code, name: `Игрок ${i}`, team: { name: `Команда ${i + 1}`, emoji: '⚡' } });
-      await rejects(U[6].call('join', { code, name: 'Поздно', team: { name: 'Лишняя' } }), /недействительна/);
+      await rejects(U[6].call('join', { code, name: 'Поздно', team: { name: 'Лишняя' } }), /недействител/);
     }
     await rejects(U[1].call('createInvite'), /Только для комиссара/);
     await loadTeams();
@@ -348,5 +348,34 @@ describe('сезон от создания лиги до чемпиона', () =
     assert.ok(lg.champion);
     const feed = (await A.collection('leagues/main/feed').where('kind', '==', 'season').get()).docs;
     assert.match(feed[0].data().text, /Чемпион/);
+  });
+
+  it('переносит команду на другое устройство (iPhone: Safari → главный экран), комиссар — с правами', async () => {
+    const meTeam = teamOf(U[0]);
+    const { code, commissioner } = await U[0].call('transferInvite');
+    assert.equal(commissioner, true);
+    const phone = await user();
+    const info = await phone.call('inviteInfo', { code: ` ${code.toLowerCase()} ` });
+    assert.equal(info.kind, 'transfer');
+    assert.equal(info.name, 'Комиссар');
+    await phone.call('join', { code: `https://x/#/join/${code}` });
+    assert.equal((await L.get()).data().commissioner, phone.uid);
+    assert.equal((await A.doc(`leagues/main/members/${phone.uid}`).get()).data().name, 'Комиссар');
+    assert.equal((await A.doc(`leagues/main/members/${U[0].uid}`).get()).data().role, 'manager');
+    assert.ok((await A.doc(`leagues/main/teams/${meTeam.id}`).get()).data().managers.includes(phone.uid));
+    await rejects(U[0].call('createInvite'), /Только для комиссара/);
+    await phone.call('createInvite', { teamId: meTeam.id });
+    await rejects(phone.call('join', { code }), /недействителен/);
+    // обычный менеджер переносит только команду
+    const { code: c2, commissioner: k2 } = await U[2].call('transferInvite');
+    assert.equal(k2, false);
+    const tablet = await user();
+    await tablet.call('join', { code: c2 });
+    assert.equal((await L.get()).data().commissioner, phone.uid);
+    assert.ok((await A.doc(`leagues/main/teams/${teamOf(U[2]).id}`).get()).data().managers.includes(tablet.uid));
+    // просроченный код
+    const { code: c3 } = await U[3].call('transferInvite');
+    await A.doc(`leagues/main/invites/${c3}`).update({ expiresAt: Date.now() - 1 });
+    await rejects((await user()).call('inviteInfo', { code: c3 }), /просрочен/);
   });
 });

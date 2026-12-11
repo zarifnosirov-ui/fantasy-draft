@@ -1,7 +1,7 @@
 // Драфт: лобби (приглашения, жребий, старт), комната с таймером, доска пиков, составы.
 import { S, team, player, club, pts } from '../store.js';
 import { setOne } from '../fb.js';
-import { esc, pos, emblem, teamName, clubShort, statusTag, act, left, when, share, appUrl, beep, buzz, toast, plural, fmtPts, empty, confirmSheet } from '../ui.js';
+import { esc, pos, emblem, teamName, clubShort, statusTag, act, left, when, inviteSheet, beep, buzz, toast, plural, fmtPts, empty, confirmSheet } from '../ui.js';
 import { call } from '../fb.js';
 import { POSITIONS, POSITION_LABEL, POSITION_NAME, COMPETITIONS, squadSize } from '../../domain/settings.js';
 import { addBlockReason, snakeTeamIndex, pickRound, positionCounts } from '../../domain/draft.js';
@@ -206,7 +206,7 @@ export async function onAct(a, el) {
     }
     case 'invite': {
       const res = await act(el, 'createInvite', {});
-      if (res?.code) share(appUrl(`#/join/${res.code}`), `Приглашение в драфт-лигу «${S.league.name}». Ссылка одноразовая.`);
+      if (res?.code) inviteSheet(res.code, `Приглашение в драфт-лигу «${S.league.name}»`, 'Код одноразовый: отправьте его одному другу.');
       return;
     }
     case 'draw': return act(el, 'drawOrder', {}, 'Жребий проведён');

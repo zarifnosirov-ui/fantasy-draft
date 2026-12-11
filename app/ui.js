@@ -126,6 +126,28 @@ export async function share(url, text) {
   catch { await promptSheet('Скопируйте ссылку', { value: url }); }
 }
 
+/** Лист с кодом приглашения/переноса: код крупно, «Поделиться» и «Скопировать код». */
+export function inviteSheet(codeValue, title, note = '') {
+  const url = appUrl(`#/join/${codeValue}`);
+  const text = `${title}\nКод: ${codeValue}\nСсылка: ${url}\nНа iPhone: откройте ссылку в Safari → «Поделиться» → «На экран Домой», откройте приложение со значка и введите код.`;
+  sheet(`<h3>${esc(title)}</h3>
+    <div class="code" style="font-size:28px;letter-spacing:.18em;text-align:center;padding:14px">${esc(codeValue)}</div>
+    ${note ? `<p class="muted small">${note}</p>` : ''}
+    <div class="two"><button class="btn" data-sa="share">Поделиться</button><button class="btn ghost" data-sa="copy">Скопировать код</button></div>
+    <button class="btn ghost wide" data-sa="close">Готово</button>`, {
+    onAction: async a => {
+      if (a === 'close') return closeSheet();
+      if (a === 'copy') {
+        try { await navigator.clipboard.writeText(codeValue); toast('Код скопирован', 'ok'); } catch { toast('Не удалось скопировать — перепишите код', 'bad'); }
+      }
+      if (a === 'share') {
+        try { if (navigator.share) { await navigator.share({ title: 'Драфт-лига', text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+        try { await navigator.clipboard.writeText(text); toast('Приглашение скопировано', 'ok'); } catch { toast('Не удалось скопировать', 'bad'); }
+      }
+    },
+  });
+}
+
 export const appUrl = hash => `${location.origin}${location.pathname}${hash}`;
 
 /** Пустое состояние. */

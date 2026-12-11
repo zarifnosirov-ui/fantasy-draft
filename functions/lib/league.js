@@ -21,6 +21,13 @@ function cleanTeam(t = {}) {
   const color = /^#[0-9a-f]{6}$/i.test(t.color || '') ? t.color : '#2e7d32';
   return { name, emoji, color };
 }
+// код можно ввести вручную: без пробелов, в любом регистре, или вставить всю ссылку
+const normCode = v => {
+  const s = String(v || '').trim();
+  const m = s.match(/join\/([A-Za-z0-9]+)/);
+  return (m ? m[1] : s).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+};
+
 const cleanName = n => {
   const s = String(n || '').trim().slice(0, 30);
   if (s.length < 2) fail('Укажите имя (от 2 символов)');
@@ -56,26 +63,56 @@ export async function createInvite(uid, { teamId = null } = {}) {
   return { code: c };
 }
 
-/** Что за приглашение (до входа), чтобы показать правильную форму. */
-export async function inviteInfo(codeValue) {
+/**
+ * Перенос своей команды на другое устройство (новый телефон, приложение с главного экрана на iPhone —
+ * у него отдельное хранилище, чем у Safari). Код действует 24 часа. Комиссар переносит и права комиссара.
+ */
+export async function transferInvite(uid) {
   const league = await requireLeague();
+  const me = (await sub('members').doc(uid).get()).data();
+  if (!me?.teamId) fail('У вас нет команды');
+  const c = code(8);
+  await sub('invites').doc(c).set({
+    teamId: me.teamId, createdBy: uid, transfer: true, commissioner: league.commissioner === uid,
+    expiresAt: Date.now() + 24 * 3600_000, createdAt: FieldValue.serverTimestamp(), usedBy: null,
+  });
+  await audit(uid, 'invite.transfer', { teamId: me.teamId });
+  return { code: c, commissioner: league.commissioner === uid };
+}
+
+const inviteValid = d => d && !d.usedBy && !(d.expiresAt && d.expiresAt < Date.now());
+
+/** Что за приглашение (до входа), чтобы показать правильную форму. */
+export async function inviteInfo(rawCode) {
+  const league = await requireLeague();
+  const codeValue = normCode(rawCode);
+  if (!codeValue) fail('Введите код приглашения');
   if (codeValue === league.guestCode) {
     if (!league.settings.guestAccess) fail('Гостевой доступ выключен');
     return { kind: 'guest', league: league.name };
   }
-  const inv = await sub('invites').doc(String(codeValue)).get();
-  if (!inv.exists || inv.data().usedBy) fail('Ссылка недействительна или уже использована');
+  const inv = await sub('invites').doc(codeValue).get();
+  if (!inv.exists || !inviteValid(inv.data())) fail('Код недействителен, просрочен или уже использован');
   const teamId = inv.data().teamId;
   if (teamId) {
     const t = await sub('teams').doc(teamId).get();
+    if (inv.data().transfer) {
+      const from = (await sub('members').doc(inv.data().createdBy).get()).data();
+      return { kind: 'transfer', league: league.name, team: t.exists ? t.data().name : '?', name: from?.name || '', commissioner: !!inv.data().commissioner };
+    }
     return { kind: 'device', league: league.name, team: t.exists ? t.data().name : '?' };
   }
   return { kind: 'team', league: league.name };
 }
 
-export async function joinLeague(uid, { code: codeValue, name, team }) {
+export async function joinLeague(uid, { code: rawCode, name, team }) {
   const league = await requireLeague();
-  const person = cleanName(name);
+  const codeValue = normCode(rawCode);
+  if (!codeValue) fail('Введите код приглашения');
+  const pre = codeValue === league.guestCode ? null : (await sub('invites').doc(codeValue).get()).data();
+  // при переносе имя берём с прежнего устройства
+  const fromName = pre?.transfer ? (await sub('members').doc(pre.createdBy).get()).data()?.name : null;
+  const person = cleanName(name || fromName);
   const existing = await sub('members').doc(uid).get();
   if (codeValue === league.guestCode) {
     if (!league.settings.guestAccess) fail('Гостевой доступ выключен');
@@ -85,20 +122,27 @@ export async function joinLeague(uid, { code: codeValue, name, team }) {
   }
   let result;
   await db.runTransaction(async tx => {
-    const invRef = sub('invites').doc(String(codeValue));
+    const invRef = sub('invites').doc(codeValue);
     const inv = await tx.get(invRef);
-    if (!inv.exists || inv.data().usedBy) fail('Ссылка недействительна или уже использована');
+    if (!inv.exists || !inviteValid(inv.data())) fail('Код недействителен, просрочен или уже использован');
     const teamsSnap = await tx.get(sub('teams'));
+    const lgNow = (await tx.get(L())).data();
     const me = existing.exists ? existing.data() : null;
     if (me?.teamId && me.teamId !== inv.data().teamId) fail('Этот телефон уже управляет другой командой');
-    const role = me?.role === 'commissioner' ? 'commissioner' : 'manager';
+    // перенос комиссара: права переходят на новое устройство, прежнее остаётся менеджером команды
+    const takeCommissioner = inv.data().transfer && inv.data().commissioner && lgNow.commissioner === inv.data().createdBy;
+    const role = me?.role === 'commissioner' || takeCommissioner ? 'commissioner' : 'manager';
+    if (takeCommissioner && inv.data().createdBy !== uid) {
+      tx.update(L(), { commissioner: uid });
+      tx.set(sub('members').doc(inv.data().createdBy), { role: 'manager' }, { merge: true });
+    }
     let teamId = inv.data().teamId;
     if (teamId) {
       const tDoc = teamsSnap.docs.find(d => d.id === teamId);
       if (!tDoc) fail('Команда не найдена');
       tx.update(tDoc.ref, { managers: FieldValue.arrayUnion(uid) });
     } else {
-      const l = (await tx.get(L())).data();
+      const l = lgNow;
       if (l.status !== 'setup') fail('Драфт уже начался — новые команды не добавляются');
       if (teamsSnap.size >= MAX_TEAMS) fail(`В лиге уже ${MAX_TEAMS} команд`);
       const ref = sub('teams').doc();
@@ -109,7 +153,7 @@ export async function joinLeague(uid, { code: codeValue, name, team }) {
     tx.update(invRef, { usedBy: uid, usedAt: FieldValue.serverTimestamp() });
     result = { role, teamId };
   });
-  if (!(await sub('invites').doc(String(codeValue)).get()).data().teamId) {
+  if (!pre?.teamId) {
     const t = (await sub('teams').doc(result.teamId).get()).data();
     await feed('league', `${person} присоединился к лиге: ${t.emoji} ${t.name}`);
     await pushToLeague({ title: 'Новый участник', body: `${person} — ${t.emoji} ${t.name}`, url: '#/draft' }, { except: [result.teamId] });

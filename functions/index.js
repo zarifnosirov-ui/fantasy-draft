@@ -41,6 +41,7 @@ const OPS = {
   updateTeam: ['manager', (c, a) => league.updateTeam(c.uid, c.team.id, a)],
   updateMyName: ['manager', (c, a) => league.updateMyName(c.uid, a.name)],
   createInvite: ['commissioner', (c, a) => league.createInvite(c.uid, a)],
+  transferInvite: ['manager', c => league.transferInvite(c.uid)],
   updateSettings: ['commissioner', (c, a) => league.updateSettings(c.uid, a.settings)],
   proposeSettings: ['manager', (c, a) => league.proposeSettings(c.uid, c.team.id, a.settings, a.note)],
   voteSettings: ['manager', (c, a) => league.voteSettings(c.uid, c.team.id, a.id, a.approve)],

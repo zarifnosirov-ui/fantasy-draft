@@ -1,7 +1,7 @@
 // Ещё: профиль и команда, уведомления, сделки, голосования по настройкам, правила, админка.
 import { S, team } from '../store.js';
 import * as fb from '../fb.js';
-import { esc, emblem, act, toast, sheet, closeSheet, promptSheet } from '../ui.js';
+import { esc, emblem, act, toast, sheet, closeSheet, promptSheet, inviteSheet } from '../ui.js';
 import { POSITIONS, POSITION_LABEL } from '../../domain/settings.js';
 import { rerender } from '../main.js';
 
@@ -33,8 +33,11 @@ export function render() {
       <p class="small"><b>iPhone:</b> Safari → «Поделиться» ⎙ → «На экран Домой».<br><b>Android:</b> Chrome → ⋮ → «Установить приложение».</p></section>` : ''}
     <section><h2>Правила лиги</h2>${rules()}
       ${S.league.settingsLocked && t && !S.isGuest ? '<button class="btn ghost small" data-act="propose">Предложить изменение правил</button>' : ''}</section>
+    ${t && !S.isGuest ? `<section><h2>Другое устройство</h2>
+      <p class="muted small">Новый телефон или приложение с главного экрана на iPhone (у него свой вход, отдельный от Safari)? Получите код и введите его там.${S.isCommissioner ? ' Права комиссара перейдут на новое устройство.' : ''}</p>
+      <button class="btn ghost" data-act="transfer">📲 Перенести на другое устройство</button></section>` : ''}
     ${!S.isGuest ? `<section><h2>Имя</h2><button class="btn ghost small" data-act="rename">${esc(S.member?.name)} — изменить</button></section>` : ''}
-    <p class="muted small center">Вход привязан к этому приложению на этом телефоне. Новый телефон — попросите у комиссара ссылку «Подключить телефон».</p>
+    <p class="muted small center">Вход привязан к этому приложению на этом устройстве. Для другого устройства — «Перенести на другое устройство».</p>
   </div>`;
 }
 
@@ -104,6 +107,11 @@ function teamSheet() {
 export async function onAct(a, el) {
   switch (a) {
     case 'edit-team': return teamSheet();
+    case 'transfer': {
+      const r = await act(el, 'transferInvite', {});
+      if (r?.code) inviteSheet(r.code, 'Код переноса команды', `Действует 24 часа, один раз. Откройте приложение на новом устройстве и введите код на первом экране.${r.commissioner ? ' Права комиссара перейдут туда, а здесь останется доступ к команде.' : ''}`);
+      return;
+    }
     case 'rename': {
       const v = await promptSheet('Ваше имя', { value: S.member?.name });
       if (v) act(null, 'updateMyName', { name: v }, 'Сохранено');

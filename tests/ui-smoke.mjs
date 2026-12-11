@@ -182,6 +182,25 @@ try {
   await go(B, '#/tour', '25-player-tour');
   await go(B, '#/more', '26-player-more');
   await go(B, '#/team', '27-player-team');
+
+  // 6. Перенос на другое устройство (как Safari → приложение на главном экране): комиссар с правами
+  await go(C, '#/more');
+  await C.click('[data-act="transfer"]');
+  await C.waitForSelector('.sheet .code', { timeout: 30_000 });
+  const tcode = (await C.locator('.sheet .code').innerText()).trim();
+  await shot(C, '28-transfer-code');
+  const N = await phone('новое устройство');
+  await N.goto(SITE);
+  await N.waitForSelector('#f-code', { timeout: 30_000 });
+  await shot(N, '29-not-member');
+  await N.fill('#f-code', tcode.toLowerCase());
+  await N.click('#fc-go');
+  await N.waitForSelector('#f-go', { timeout: 30_000 });
+  await shot(N, '30-transfer-confirm');
+  await N.click('#f-go');
+  await N.waitForSelector('#tabs:not([hidden])', { timeout: 30_000 });
+  await go(N, '#/admin', '31-new-device-admin');
+  if (!(await N.locator('h1', { hasText: 'Админка' }).count())) errors.push('после переноса нет прав комиссара');
 } catch (e) {
   errors.push('СБОЙ: ' + (e.stack || e.message));
 } finally {

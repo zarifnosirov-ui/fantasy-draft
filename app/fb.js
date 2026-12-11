@@ -9,7 +9,7 @@ let app, auth, db, fns, callable;
 export let uid = null;
 
 export async function start() {
-  const conf = emulator && !cfg.apiKey ? { apiKey: 'demo-key', projectId: 'demo-fd', appId: 'demo' } : cfg;
+  const conf = emulator ? { apiKey: 'demo-key', projectId: 'demo-fd', appId: 'demo' } : cfg;
   app = F.initializeApp(conf);
   auth = F.getAuth(app);
   if (emulator) F.connectAuthEmulator(auth, `http://${emulator}:9099`, { disableWarnings: true });

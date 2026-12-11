@@ -2,7 +2,7 @@
 // действия с турами, импорт рейтинга, резервная копия, журнал действий.
 import { S, team, focusGameweek } from '../store.js';
 import { F, col, call } from '../fb.js';
-import { esc, emblem, act, toast, share, appUrl, when, confirmSheet, download, empty } from '../ui.js';
+import { esc, emblem, act, toast, share, appUrl, inviteSheet, when, confirmSheet, download, empty } from '../ui.js';
 import { rerender } from '../main.js';
 
 const st = { audit: null, settingsText: null, gw: null, ranks: '' };
@@ -95,12 +95,12 @@ export async function onAct(a, el) {
   switch (a) {
     case 'invite': {
       const r = await act(el, 'createInvite', {});
-      if (r?.code) share(appUrl(`#/join/${r.code}`), `Приглашение в драфт-лигу «${S.league.name}»`);
+      if (r?.code) inviteSheet(r.code, `Приглашение в драфт-лигу «${S.league.name}»`, 'Код одноразовый: отправьте его одному другу.');
       return;
     }
     case 'device': {
       const r = await act(el, 'createInvite', { teamId: el.dataset.id });
-      if (r?.code) share(appUrl(`#/join/${r.code}`), `Ссылка для подключения телефона к команде «${team(el.dataset.id)?.name}»`);
+      if (r?.code) inviteSheet(r.code, `Подключение устройства к команде «${team(el.dataset.id)?.name}»`, 'Код одноразовый.');
       return;
     }
     case 'unlink':
